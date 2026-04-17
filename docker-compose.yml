@@ -1,0 +1,58 @@
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      CLICKHOUSE_DB: otel
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: password
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    networks:
+      - monitoring
+
+  mongodb:
+    image: mongo:6
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - monitoring
+
+  hyperdx:
+    image: hyperdx/hyperdx:latest
+    container_name: hyperdx
+    ports:
+      - "8080:8080"
+      - "8000:8000"
+    environment:
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=9000
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=password
+      - CLICKHOUSE_DB=otel
+
+      # ✅ THIS FIXES YOUR ERROR
+      - MONGO_URI=mongodb://mongodb:27017/hyperdx
+
+      # optional but recommended
+      - NODE_ENV=production
+    depends_on:
+      - clickhouse
+      - mongodb
+    networks:
+      - monitoring
+
+volumes:
+  clickhouse_data:
+  mongo_data:
+
+networks:
+  monitoring:
+    external: true
+    name: parsing_prometheus-spike_monitoring
